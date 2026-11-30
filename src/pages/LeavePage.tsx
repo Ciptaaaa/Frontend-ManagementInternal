@@ -103,6 +103,7 @@ export function LeavePage() {
         leave_type_id: selectedTypeId,
         start_date: startDate,
         end_date: endDate,
+        has_certificate: Boolean(certFile && selectedType?.allow_certificate),
       });
       setPreview(res.data.data ?? null);
       toast.success(t('toast.previewReady'));
@@ -347,7 +348,11 @@ export function LeavePage() {
                   id="leave-cert-file"
                   type="file"
                   accept="image/jpeg,image/png"
-                  onChange={(e) => setCertFile(e.target.files?.[0] || null)}
+                  onChange={(e) => {
+                    setCertFile(e.target.files?.[0] || null);
+                    setPreview(null);
+                    setPreviewError(null);
+                  }}
                   className="w-full text-xs file:mr-3 file:min-h-9 file:px-3 file:py-1.5 file:rounded file:border file:font-semibold"
                 />
                 <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
@@ -496,12 +501,9 @@ export function LeavePage() {
         </aside>
       </div>
 
-      <section
-        className="rounded-lg border p-5 sm:p-6"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-strong)' }}
-      >
+      <section className="space-y-4">
         <div
-          className="flex flex-wrap items-center justify-between gap-4 pb-4 mb-4 border-b border-dashed"
+          className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b"
           style={{ borderColor: 'var(--border-strong)' }}
         >
           <div>
@@ -524,7 +526,7 @@ export function LeavePage() {
               }}
               className="min-h-11 px-3 py-1.5 rounded-md border text-xs font-semibold"
               style={{
-                backgroundColor: 'var(--bg-canvas)',
+                backgroundColor: 'var(--bg-surface)',
                 borderColor: 'var(--border-strong)',
                 color: 'var(--text-primary)',
               }}
@@ -560,8 +562,8 @@ export function LeavePage() {
 
         {!loading && !errorMsg && requests.length === 0 && (
           <div
-            className="py-10 px-4 text-center rounded-md border"
-            style={{ backgroundColor: 'var(--bg-muted)', borderColor: 'var(--border-subtle)' }}
+            className="py-10 border-b text-center"
+            style={{ borderColor: 'var(--border-subtle)' }}
           >
             <p className="font-semibold">{t('leave.emptyListTitle')}</p>
             <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
@@ -571,86 +573,273 @@ export function LeavePage() {
         )}
 
         {!loading && !errorMsg && requests.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr
-                  className="border-b text-xs uppercase font-mono"
-                  style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
-                >
-                  <th className="py-2.5 pr-4">{t('leave.colDateRange')}</th>
-                  <th className="py-2.5 px-3">{t('leave.colType')}</th>
-                  <th className="py-2.5 px-3">{t('leave.colWorkDays')}</th>
-                  <th className="py-2.5 px-3">{t('leave.colDeducted')}</th>
-                  <th className="py-2.5 px-3">{t('leave.colReason')}</th>
-                  <th className="py-2.5 px-3">{t('common.status')}</th>
-                  <th className="py-2.5 pl-3 text-right">{t('common.actions')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
-                {requests.map((req) => (
-                  <tr key={req.id}>
-                    <td className="py-3 pr-4 font-mono text-xs whitespace-nowrap">
-                      <div className="font-bold">{formatDateId(req.start_date)}</div>
-                      <div style={{ color: 'var(--text-secondary)' }}>
-                        - {formatDateId(req.end_date)}
+          <>
+            {/* STATE 1: Mobile Open-Canvas Divided Feed (< 640px) */}
+            <ul
+              className="sm:hidden divide-y border-b"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              {requests.map((req) => {
+                const startStr = formatDateId(req.start_date);
+                const endStr = formatDateId(req.end_date);
+                const dateLine = startStr === endStr ? startStr : `${startStr} -> ${endStr}`;
+                return (
+                  <li key={req.id} className="py-4 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-bold text-sm">
+                          {getTypeName(req.leave_type_id, req.leave_type_code)}
+                        </p>
+                        <p className="font-mono text-xs font-semibold mt-0.5">{dateLine}</p>
                       </div>
-                    </td>
-                    <td className="p-3 text-xs font-semibold">
-                      {getTypeName(req.leave_type_id, req.leave_type_code)}
-                    </td>
-                    <td className="p-3 font-mono text-xs">
-                      {req.total_days} {t('common.daysShort')}
-                    </td>
-                    <td className="p-3 font-mono text-xs font-bold">
-                      {req.deducted_days} {t('common.daysShort')}
-                    </td>
-                    <td className="p-3 max-w-xs">
-                      <p className="truncate">{req.reason}</p>
+                      <StatusStamp status={req.status} />
+                    </div>
+
+                    <div
+                      className="flex items-center justify-between py-2 border-y border-dashed font-mono text-xs"
+                      style={{ borderColor: 'var(--border-subtle)' }}
+                    >
+                      <span>
+                        {t('leave.colWorkDays')}: <strong>{req.total_days} {t('common.daysShort')}</strong>
+                      </span>
+                      <span style={{ color: 'var(--text-secondary)' }}>
+                        {t('dashboard.deductedQuota', { days: req.deducted_days })}
+                      </span>
+                    </div>
+
+                    <div>
+                      <p className="text-sm">{req.reason}</p>
                       {req.review_note && (
                         <p
-                          className="text-xs italic mt-0.5"
+                          className="text-xs italic mt-1"
                           style={{ color: 'var(--text-secondary)' }}
                         >
                           {t('leave.hrNote', { note: req.review_note })}
                         </p>
                       )}
-                    </td>
-                    <td className="p-3 whitespace-nowrap">
-                      <StatusStamp status={req.status} />
-                    </td>
-                    <td className="py-3 pl-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => openDetailModal(req.id)}
+                        disabled={detailLoading}
+                        className="flex-1 gap-1.5"
+                      >
+                        <Eye className="size-3.5" aria-hidden="true" />
+                        <span>{t('leave.detailBtn')}</span>
+                      </Button>
+                      {(req.status === 'PENDING' || req.status === 'APPROVED') && (
                         <Button
                           type="button"
-                          variant="secondary"
+                          variant="danger"
                           size="sm"
-                          onClick={() => openDetailModal(req.id)}
-                          disabled={detailLoading}
-                          className="gap-1.5"
+                          onClick={() => setCancelTargetId(req.id)}
+                          className="flex-1 gap-1.5"
                         >
-                          <Eye className="size-3.5" aria-hidden="true" />
-                          <span>{t('leave.detailBtn')}</span>
+                          <XCircle className="size-3.5" aria-hidden="true" />
+                          <span>{t('common.cancel')}</span>
                         </Button>
-                        {(req.status === 'PENDING' || req.status === 'APPROVED') && (
-                          <Button
-                            type="button"
-                            variant="danger"
-                            size="sm"
-                            onClick={() => setCancelTargetId(req.id)}
-                            className="gap-1.5"
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* STATE 2: Tablet 2-Column Ledger Grid (640px - 1023px) */}
+            <div className="hidden sm:grid lg:hidden sm:grid-cols-2 gap-4">
+              {requests.map((req) => {
+                const startStr = formatDateId(req.start_date);
+                const endStr = formatDateId(req.end_date);
+                const dateLine = startStr === endStr ? startStr : `${startStr} -> ${endStr}`;
+                return (
+                  <article
+                    key={req.id}
+                    className="rounded-lg border p-4 flex flex-col justify-between gap-3"
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      borderColor: 'var(--border-subtle)',
+                    }}
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h3 className="font-bold text-sm">
+                            {getTypeName(req.leave_type_id, req.leave_type_code)}
+                          </h3>
+                          <p className="font-mono text-xs font-semibold mt-0.5">{dateLine}</p>
+                        </div>
+                        <StatusStamp status={req.status} />
+                      </div>
+
+                      <div
+                        className="py-2 px-3 rounded border-y border-dashed font-mono text-xs flex items-center justify-between"
+                        style={{
+                          backgroundColor: 'var(--bg-canvas)',
+                          borderColor: 'var(--border-subtle)',
+                        }}
+                      >
+                        <span>
+                          <strong>{req.total_days} {t('common.days')}</strong>
+                        </span>
+                        <span style={{ color: 'var(--text-secondary)' }}>
+                          {t('dashboard.deductedQuota', { days: req.deducted_days })}
+                        </span>
+                      </div>
+
+                      <div>
+                        <p className="text-sm line-clamp-2">{req.reason}</p>
+                        {req.review_note && (
+                          <p
+                            className="text-xs italic mt-1"
+                            style={{ color: 'var(--text-secondary)' }}
                           >
-                            <XCircle className="size-3.5" aria-hidden="true" />
-                            <span>{t('common.cancel')}</span>
-                          </Button>
+                            {t('leave.hrNote', { note: req.review_note })}
+                          </p>
                         )}
                       </div>
-                    </td>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => openDetailModal(req.id)}
+                        disabled={detailLoading}
+                        className="flex-1 gap-1.5"
+                      >
+                        <Eye className="size-3.5" aria-hidden="true" />
+                        <span>{t('leave.detailBtn')}</span>
+                      </Button>
+                      {(req.status === 'PENDING' || req.status === 'APPROVED') && (
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          onClick={() => setCancelTargetId(req.id)}
+                          className="gap-1.5"
+                        >
+                          <XCircle className="size-3.5" aria-hidden="true" />
+                          <span>{t('common.cancel')}</span>
+                        </Button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* STATE 3: Desktop Spacious Ledger Table (>= 1024px) */}
+            <div
+              className="hidden lg:block rounded-lg border overflow-x-auto"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+              }}
+            >
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr
+                    className="border-b text-xs uppercase font-mono"
+                    style={{
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-secondary)',
+                      backgroundColor: 'var(--bg-muted)',
+                    }}
+                  >
+                    <th className="py-3.5 pl-5 pr-4 whitespace-nowrap">
+                      {t('leave.colDateRange')}
+                    </th>
+                    <th className="py-3.5 px-5 whitespace-nowrap">
+                      {t('leave.colType')}
+                    </th>
+                    <th className="py-3.5 px-5 whitespace-nowrap">
+                      {t('leave.colWorkDays')}
+                    </th>
+                    <th className="py-3.5 px-5 whitespace-nowrap">
+                      {t('leave.colReason')}
+                    </th>
+                    <th className="py-3.5 px-5 whitespace-nowrap">
+                      {t('common.status')}
+                    </th>
+                    <th className="py-3.5 pl-4 pr-5 text-right whitespace-nowrap">
+                      {t('common.actions')}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {requests.map((req) => {
+                    const startStr = formatDateId(req.start_date);
+                    const endStr = formatDateId(req.end_date);
+                    const dateLine = startStr === endStr ? startStr : `${startStr} -> ${endStr}`;
+                    return (
+                      <tr key={req.id} className="align-middle">
+                        <td className="py-4 pl-5 pr-4 font-mono text-xs font-semibold whitespace-nowrap">
+                          {dateLine}
+                        </td>
+                        <td className="py-4 px-5 text-xs font-semibold whitespace-nowrap">
+                          {getTypeName(req.leave_type_id, req.leave_type_code)}
+                        </td>
+                        <td className="py-4 px-5 font-mono text-xs whitespace-nowrap">
+                          <div className="font-bold text-sm">
+                            {req.total_days} {t('common.days')}
+                          </div>
+                          <div className="mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                            {t('dashboard.deductedQuota', { days: req.deducted_days })}
+                          </div>
+                        </td>
+                        <td className="py-4 px-5 max-w-xs">
+                          <p className="truncate">{req.reason}</p>
+                          {req.review_note && (
+                            <p
+                              className="text-xs italic mt-0.5"
+                              style={{ color: 'var(--text-secondary)' }}
+                            >
+                              {t('leave.hrNote', { note: req.review_note })}
+                            </p>
+                          )}
+                        </td>
+                        <td className="py-4 px-5 whitespace-nowrap">
+                          <StatusStamp status={req.status} />
+                        </td>
+                        <td className="py-4 pl-4 pr-5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => openDetailModal(req.id)}
+                              disabled={detailLoading}
+                              className="gap-1.5"
+                            >
+                              <Eye className="size-3.5" aria-hidden="true" />
+                              <span>{t('leave.detailBtn')}</span>
+                            </Button>
+                            {(req.status === 'PENDING' || req.status === 'APPROVED') && (
+                              <Button
+                                type="button"
+                                variant="danger"
+                                size="sm"
+                                onClick={() => setCancelTargetId(req.id)}
+                                className="gap-1.5"
+                              >
+                                <XCircle className="size-3.5" aria-hidden="true" />
+                                <span>{t('common.cancel')}</span>
+                              </Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         <PaginationBar meta={meta} onPageChange={setPage} />
@@ -722,6 +911,14 @@ export function LeavePage() {
               >
                 {detailItem.reason}
               </p>
+              {detailItem.review_note && (
+                <p
+                  className="text-xs italic mt-2"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  {t('leave.hrNote', { note: detailItem.review_note })}
+                </p>
+              )}
             </div>
 
             <div>

@@ -18,6 +18,12 @@ import type {
   UserResponse,
 } from '../types/api';
 
+function formatDateRangeLine(startDate: string, endDate: string): string {
+  const start = formatDateId(startDate);
+  const end = formatDateId(endDate);
+  return start === end ? start : `${start} -> ${end}`;
+}
+
 export function AdminLeavePage() {
   const { t } = useTranslation();
 
@@ -88,7 +94,9 @@ export function AdminLeavePage() {
     setConfirmNegative(false);
     try {
       const res = await api.get<APIResponse<LeaveRequestResponse>>(`/leave/requests/${id}`);
-      setSelected(res.data.data ?? null);
+      const data = res.data.data ?? null;
+      setSelected(data);
+      setActionNote(data?.review_note ?? '');
     } catch (err) {
       toast.error(extractApiError(err).message);
     }
@@ -179,16 +187,17 @@ export function AdminLeavePage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader tag={t('admin.leaveTag')} title={t('admin.leaveTitle')} />
 
+      {/* Open-Canvas Recalculation Strip (No heavy nested box) */}
       <section
-        className="rounded-lg border p-4 sm:p-5"
-        style={{ backgroundColor: 'var(--bg-muted)', borderColor: 'var(--border-strong)' }}
+        className="py-4 border-y"
+        style={{ borderColor: 'var(--border-subtle)' }}
       >
         <form
           onSubmit={handleRecalculate}
-          className="flex flex-wrap items-end justify-between gap-4"
+          className="flex flex-wrap items-center justify-between gap-4"
         >
           <div>
             <h2 className="text-base font-bold">{t('admin.recalcTitle')}</h2>
@@ -197,8 +206,8 @@ export function AdminLeavePage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <div>
-              <label htmlFor="recalc-year" className="text-xs font-semibold mr-2">
+            <div className="inline-flex items-center gap-2">
+              <label htmlFor="recalc-year" className="text-xs font-semibold">
                 {t('holidays.yearLabel')}
               </label>
               <input
@@ -215,7 +224,7 @@ export function AdminLeavePage() {
                 }}
               />
             </div>
-            <label className="inline-flex items-center gap-2 text-xs font-semibold">
+            <label className="min-h-11 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
               <input
                 type="checkbox"
                 checked={recalcConfirmNeg}
@@ -234,7 +243,7 @@ export function AdminLeavePage() {
         {recalcResult && (
           <div
             className="mt-3 pt-3 border-t border-dashed text-xs font-mono"
-            style={{ borderColor: 'var(--border-strong)' }}
+            style={{ borderColor: 'var(--border-subtle)' }}
           >
             Updated: <strong>{recalcResult.updated}</strong> · Unchanged:{' '}
             {recalcResult.unchanged} · Skipped: {recalcResult.skipped.length}
@@ -242,17 +251,15 @@ export function AdminLeavePage() {
         )}
       </section>
 
-      <section
-        className="rounded-lg border p-5 sm:p-6"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-strong)' }}
-      >
+      <section className="space-y-4">
+        {/* Filter Bar */}
         <div
-          className="flex flex-wrap items-center justify-between gap-4 pb-4 mb-4 border-b border-dashed"
+          className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b"
           style={{ borderColor: 'var(--border-strong)' }}
         >
-          <div className="flex flex-wrap items-center gap-3">
-            <div>
-              <label htmlFor="adm-leave-status" className="text-xs font-semibold mr-2">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="inline-flex items-center gap-2">
+              <label htmlFor="adm-leave-status" className="text-xs font-semibold">
                 {t('common.status')}:
               </label>
               <select
@@ -264,7 +271,7 @@ export function AdminLeavePage() {
                 }}
                 className="min-h-11 px-3 py-1.5 rounded-md border text-xs font-semibold"
                 style={{
-                  backgroundColor: 'var(--bg-canvas)',
+                  backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-strong)',
                 }}
               >
@@ -276,7 +283,7 @@ export function AdminLeavePage() {
               </select>
             </div>
 
-            <label className="inline-flex items-center gap-1.5 text-xs font-semibold">
+            <label className="min-h-11 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
               <input
                 type="checkbox"
                 checked={certPendingOnly}
@@ -289,7 +296,7 @@ export function AdminLeavePage() {
               <span>{t('admin.filterCertPending')}</span>
             </label>
 
-            <label className="inline-flex items-center gap-1.5 text-xs font-semibold">
+            <label className="min-h-11 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
               <input
                 type="checkbox"
                 checked={duplicateOnly}
@@ -305,7 +312,7 @@ export function AdminLeavePage() {
         </div>
 
         {loading && (
-          <div className="py-10 text-center" role="status">
+          <div className="py-12 text-center" role="status">
             <p className="font-semibold">{t('common.loading')}</p>
           </div>
         )}
@@ -326,62 +333,161 @@ export function AdminLeavePage() {
 
         {!loading && !errorMsg && items.length === 0 && (
           <div
-            className="py-10 px-4 text-center rounded-md border"
-            style={{ backgroundColor: 'var(--bg-muted)', borderColor: 'var(--border-subtle)' }}
+            className="py-12 border-b text-center"
+            style={{ borderColor: 'var(--border-subtle)' }}
           >
             <p className="font-semibold">{t('leave.emptyListTitle')}</p>
           </div>
         )}
 
         {!loading && !errorMsg && items.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr
-                  className="border-b text-xs uppercase font-mono"
-                  style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
-                >
-                  <th className="py-2.5 pr-4">{t('account.fullName')}</th>
-                  <th className="py-2.5 px-3">{t('leave.colDateRange')}</th>
-                  <th className="py-2.5 px-3">{t('leave.colWorkDays')}</th>
-                  <th className="py-2.5 px-3">{t('leave.colReason')}</th>
-                  <th className="py-2.5 px-3">{t('common.status')}</th>
-                  <th className="py-2.5 pl-3 text-right">{t('common.actions')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
-                {items.map((row) => {
-                  const emp = usersMap[row.user_id];
-                  return (
-                    <tr key={row.id}>
-                      <td className="py-3 pr-4">
-                        <div className="font-bold">{emp ? emp.name : row.user_id.slice(0, 8)}</div>
-                        <div
-                          className="text-xs font-mono"
+          <>
+            {/* STATE 1: Mobile Open-Canvas Divided Feed (< 640px) - Zero Card Fatigue */}
+            <ul
+              className="sm:hidden divide-y border-b"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              {items.map((row) => {
+                const emp = usersMap[row.user_id];
+                return (
+                  <li key={row.id} className="py-4 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-bold text-base truncate">
+                          {emp ? emp.name : row.user_id.slice(0, 8)}
+                        </p>
+                        <p
+                          className="text-xs font-mono truncate"
                           style={{ color: 'var(--text-secondary)' }}
                         >
                           {emp ? emp.department || emp.email : ''}
+                        </p>
+                      </div>
+                      <StatusStamp status={row.status} />
+                    </div>
+
+                    <div
+                      className="flex flex-wrap items-center justify-between gap-2 py-2 border-y border-dashed text-xs font-mono"
+                      style={{ borderColor: 'var(--border-subtle)' }}
+                    >
+                      <span className="font-semibold">
+                        {formatDateRangeLine(row.start_date, row.end_date)}
+                      </span>
+                      <span>
+                        <strong>
+                          {row.total_days} {t('common.days')}
+                        </strong>{' '}
+                        <span style={{ color: 'var(--text-secondary)' }}>
+                          ({t('dashboard.deductedQuota', { days: row.deducted_days })})
+                        </span>
+                      </span>
+                    </div>
+
+                    <div>
+                      <p className="text-sm">{row.reason}</p>
+                      {row.review_note && (
+                        <p
+                          className="text-xs italic mt-1"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
+                          {t('leave.hrNote', { note: row.review_note })}
+                        </p>
+                      )}
+                      {row.duplicate_suspected && (
+                        <span
+                          className="inline-block mt-1.5 px-2 py-0.5 text-xs font-bold rounded border"
+                          style={{
+                            backgroundColor: 'var(--accent-tint)',
+                            color: 'var(--accent-tint-text)',
+                            borderColor: 'var(--accent-stamp)',
+                          }}
+                        >
+                          SHA-256 Duplicate
+                        </span>
+                      )}
+                    </div>
+
+                    <Button
+                      type="button"
+                      variant={row.status === 'PENDING' ? 'primary' : 'secondary'}
+                      size="sm"
+                      onClick={() => openInspectModal(row.id)}
+                      className="w-full gap-1.5"
+                    >
+                      <Eye className="size-3.5" aria-hidden="true" />
+                      <span>
+                        {row.status === 'PENDING'
+                          ? t('admin.inspectDecideBtn')
+                          : t('admin.viewDecidedBtn')}
+                      </span>
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* STATE 2: Tablet 2-Column Ledger Grid (640px - 1023px) */}
+            <div className="hidden sm:grid lg:hidden sm:grid-cols-2 gap-4">
+              {items.map((row) => {
+                const emp = usersMap[row.user_id];
+                return (
+                  <article
+                    key={row.id}
+                    className="rounded-lg border p-4 flex flex-col justify-between gap-3"
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      borderColor: 'var(--border-subtle)',
+                    }}
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-sm truncate">
+                            {emp ? emp.name : row.user_id.slice(0, 8)}
+                          </h3>
+                          <p
+                            className="text-xs font-mono truncate"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            {emp ? emp.department || emp.email : ''}
+                          </p>
                         </div>
-                      </td>
-                      <td className="p-3 font-mono text-xs whitespace-nowrap">
-                        <div>{formatDateId(row.start_date)}</div>
-                        <div style={{ color: 'var(--text-secondary)' }}>
-                          - {formatDateId(row.end_date)}
-                        </div>
-                      </td>
-                      <td className="p-3 font-mono text-xs whitespace-nowrap">
-                        <div>
-                          {row.total_days} {t('common.daysShort')}
-                        </div>
+                        <StatusStamp status={row.status} />
+                      </div>
+
+                      <div
+                        className="py-2.5 px-3 rounded border-y border-dashed font-mono text-xs space-y-1"
+                        style={{
+                          backgroundColor: 'var(--bg-canvas)',
+                          borderColor: 'var(--border-subtle)',
+                        }}
+                      >
                         <div className="font-bold">
-                          -{row.deducted_days} {t('common.daysShort')}
+                          {formatDateRangeLine(row.start_date, row.end_date)}
                         </div>
-                      </td>
-                      <td className="p-3 max-w-xs">
-                        <p className="truncate">{row.reason}</p>
+                        <div className="flex items-center justify-between">
+                          <span>
+                            {row.total_days} {t('common.days')}
+                          </span>
+                          <span style={{ color: 'var(--text-secondary)' }}>
+                            {t('dashboard.deductedQuota', { days: row.deducted_days })}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-sm line-clamp-2">{row.reason}</p>
+                        {row.review_note && (
+                          <p
+                            className="text-xs italic mt-1"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            {t('leave.hrNote', { note: row.review_note })}
+                          </p>
+                        )}
                         {row.duplicate_suspected && (
                           <span
-                            className="inline-block mt-1 px-1.5 py-0.5 text-xs font-bold rounded border"
+                            className="inline-block mt-1.5 px-2 py-0.5 text-xs font-bold rounded border"
                             style={{
                               backgroundColor: 'var(--accent-tint)',
                               color: 'var(--accent-tint-text)',
@@ -391,27 +497,145 @@ export function AdminLeavePage() {
                             SHA-256 Duplicate
                           </span>
                         )}
-                      </td>
-                      <td className="p-3 whitespace-nowrap">
-                        <StatusStamp status={row.status} />
-                      </td>
-                      <td className="py-3 pl-3 text-right whitespace-nowrap">
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => openInspectModal(row.id)}
-                          className="gap-1.5"
-                        >
-                          <Eye className="size-3.5" aria-hidden="true" />
-                          <span>{t('admin.inspectDecideBtn')}</span>
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </div>
+                    </div>
+
+                    <Button
+                      type="button"
+                      variant={row.status === 'PENDING' ? 'primary' : 'secondary'}
+                      size="sm"
+                      onClick={() => openInspectModal(row.id)}
+                      className="w-full gap-1.5 mt-1"
+                    >
+                      <Eye className="size-3.5" aria-hidden="true" />
+                      <span>
+                        {row.status === 'PENDING'
+                          ? t('admin.inspectDecideBtn')
+                          : t('admin.viewDecidedBtn')}
+                      </span>
+                    </Button>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* STATE 3: Desktop Spacious Ledger Table (>= 1024px) */}
+            <div
+              className="hidden lg:block rounded-lg border overflow-x-auto"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+              }}
+            >
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr
+                    className="border-b text-xs uppercase font-mono"
+                    style={{
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-secondary)',
+                      backgroundColor: 'var(--bg-muted)',
+                    }}
+                  >
+                    <th className="py-3.5 pl-4 pr-3 whitespace-nowrap">
+                      {t('account.fullName')}
+                    </th>
+                    <th className="py-3.5 px-3.5 whitespace-nowrap">
+                      {t('leave.colDateRange')}
+                    </th>
+                    <th className="py-3.5 px-3.5 whitespace-nowrap">
+                      {t('leave.colWorkDays')}
+                    </th>
+                    <th className="py-3.5 px-3.5">
+                      {t('leave.colReason')}
+                    </th>
+                    <th className="py-3.5 px-3.5 whitespace-nowrap">
+                      {t('common.status')}
+                    </th>
+                    <th className="py-3.5 pl-3 pr-4 text-right whitespace-nowrap">
+                      {t('common.actions')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {items.map((row) => {
+                    const emp = usersMap[row.user_id];
+                    return (
+                      <tr key={row.id} className="align-middle">
+                        <td className="py-3.5 pl-4 pr-3">
+                          <div className="font-bold">
+                            {emp ? emp.name : row.user_id.slice(0, 8)}
+                          </div>
+                          <div
+                            className="text-xs font-mono mt-0.5 truncate max-w-44"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            {emp ? emp.department || emp.email : ''}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-3.5 font-mono text-xs whitespace-nowrap">
+                          <span className="font-semibold">
+                            {formatDateRangeLine(row.start_date, row.end_date)}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-3.5 font-mono text-xs whitespace-nowrap">
+                          <div className="font-bold text-sm">
+                            {row.total_days} {t('common.days')}
+                          </div>
+                          <div className="mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                            {t('dashboard.deductedQuota', { days: row.deducted_days })}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-3.5 max-w-60">
+                          <p className="break-words">{row.reason}</p>
+                          {row.review_note && (
+                            <p
+                              className="text-xs italic mt-0.5 break-words"
+                              style={{ color: 'var(--text-secondary)' }}
+                              title={row.review_note}
+                            >
+                              {t('leave.hrNote', { note: row.review_note })}
+                            </p>
+                          )}
+                          {row.duplicate_suspected && (
+                            <span
+                              className="inline-block mt-1 px-1.5 py-0.5 text-xs font-bold rounded border"
+                              style={{
+                                backgroundColor: 'var(--accent-tint)',
+                                color: 'var(--accent-tint-text)',
+                                borderColor: 'var(--accent-stamp)',
+                              }}
+                            >
+                              SHA-256 Duplicate
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-3.5 whitespace-nowrap">
+                          <StatusStamp status={row.status} />
+                        </td>
+                        <td className="py-3.5 pl-3 pr-4 text-right whitespace-nowrap">
+                          <Button
+                            type="button"
+                            variant={row.status === 'PENDING' ? 'primary' : 'secondary'}
+                            size="sm"
+                            onClick={() => openInspectModal(row.id)}
+                            className="gap-1.5"
+                          >
+                            <Eye className="size-3.5" aria-hidden="true" />
+                            <span>
+                              {row.status === 'PENDING'
+                                ? t('admin.inspectDecideBtn')
+                                : t('admin.viewDecidedBtn')}
+                            </span>
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         <PaginationBar meta={meta} onPageChange={setPage} />
@@ -423,7 +647,7 @@ export function AdminLeavePage() {
         title={t('admin.leaveTitle')}
         subtitle={
           selected
-            ? `${usersMap[selected.user_id]?.name || selected.user_id} · ${formatDateId(selected.start_date)} - ${formatDateId(selected.end_date)}`
+            ? `${usersMap[selected.user_id]?.name || selected.user_id} · ${formatDateRangeLine(selected.start_date, selected.end_date)}`
             : undefined
         }
         maxWidthClass="max-w-2xl"
@@ -431,11 +655,11 @@ export function AdminLeavePage() {
         {selected && (
           <div className="space-y-4 text-sm">
             <div
-              className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded border"
-              style={{ backgroundColor: 'var(--bg-muted)', borderColor: 'var(--border-subtle)' }}
+              className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 border-y"
+              style={{ borderColor: 'var(--border-subtle)' }}
             >
               <div>
-                <span className="text-xs block" style={{ color: 'var(--text-secondary)' }}>
+                <span className="text-xs block mb-1" style={{ color: 'var(--text-secondary)' }}>
                   {t('common.status')}
                 </span>
                 <StatusStamp status={selected.status} />
@@ -444,7 +668,7 @@ export function AdminLeavePage() {
                 <span className="text-xs block" style={{ color: 'var(--text-secondary)' }}>
                   {t('leave.colWorkDays')}
                 </span>
-                <span className="font-mono font-bold">
+                <span className="font-mono font-bold text-base">
                   {selected.total_days} {t('common.days')}
                 </span>
               </div>
@@ -452,7 +676,7 @@ export function AdminLeavePage() {
                 <span className="text-xs block" style={{ color: 'var(--text-secondary)' }}>
                   {t('leave.colDeducted')}
                 </span>
-                <span className="font-mono font-bold">
+                <span className="font-mono font-bold text-base">
                   {selected.deducted_days} {t('common.days')}
                 </span>
               </div>
@@ -460,7 +684,7 @@ export function AdminLeavePage() {
                 <span className="text-xs block" style={{ color: 'var(--text-secondary)' }}>
                   {t('leave.colleaguesOverlap')}
                 </span>
-                <span className="font-mono font-bold">
+                <span className="font-mono font-bold text-base">
                   {selected.conflicts_count} {t('common.people')}
                 </span>
               </div>
@@ -487,36 +711,35 @@ export function AdminLeavePage() {
               >
                 {t('leave.colReason')}
               </span>
-              <p
-                className="mt-1 p-3 rounded border"
-                style={{ borderColor: 'var(--border-subtle)' }}
-              >
-                {selected.reason}
-              </p>
+              <p className="mt-1 text-sm">{selected.reason}</p>
+              {selected.review_note && (
+                <div
+                  className="mt-2 pt-2 border-t border-dashed text-xs"
+                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                >
+                  <strong style={{ color: 'var(--text-primary)' }}>
+                    {t('leave.hrNote', { note: '' }).replace(/:\s*$/, '')}:
+                  </strong>{' '}
+                  {selected.review_note}
+                </div>
+              )}
             </div>
 
             <div>
               <h3 className="font-bold text-sm mb-2">{t('leave.attachedCertsTitle')}</h3>
               {!selected.certificates || selected.certificates.length === 0 ? (
                 <p
-                  className="text-xs p-3 rounded border"
-                  style={{
-                    color: 'var(--text-secondary)',
-                    borderColor: 'var(--border-subtle)',
-                  }}
+                  className="text-xs py-2"
+                  style={{ color: 'var(--text-secondary)' }}
                 >
                   {t('leave.noCertsYet')}
                 </p>
               ) : (
-                <ul className="space-y-2">
+                <ul className="divide-y border-y" style={{ borderColor: 'var(--border-subtle)' }}>
                   {selected.certificates.map((cert) => (
                     <li
                       key={cert.id}
-                      className="p-3 rounded border flex flex-wrap items-center justify-between gap-3"
-                      style={{
-                        borderColor: 'var(--border-strong)',
-                        backgroundColor: 'var(--bg-muted)',
-                      }}
+                      className="py-3 flex flex-wrap items-center justify-between gap-3"
                     >
                       <div>
                         <div className="font-semibold text-xs">{cert.original_name}</div>
@@ -526,6 +749,14 @@ export function AdminLeavePage() {
                         >
                           {formatBytes(cert.size_bytes)} · {formatDateTimeId(cert.created_at)}
                         </div>
+                        {cert.review_note && (
+                          <div
+                            className="text-xs italic mt-1"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            {t('leave.hrNote', { note: cert.review_note })}
+                          </div>
+                        )}
                         <div className="mt-1">
                           <StatusStamp status={cert.review_status} />
                         </div>
@@ -583,35 +814,64 @@ export function AdminLeavePage() {
               style={{ borderColor: 'var(--border-strong)' }}
             >
               <div>
-                <label htmlFor="admin-decision-note" className="block text-xs font-bold mb-1">
-                  {t('common.notes')}
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label htmlFor="admin-decision-note" className="block text-xs font-bold">
+                    {t('common.notes')}
+                  </label>
+                  {selected.status !== 'PENDING' && (
+                    <span
+                      className="text-xs font-mono font-semibold px-2 py-0.5 rounded border"
+                      style={{
+                        backgroundColor: 'var(--bg-muted)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      {t('admin.noteLockedBadge')}
+                    </span>
+                  )}
+                </div>
                 <textarea
                   id="admin-decision-note"
                   rows={2}
                   value={actionNote}
+                  disabled={selected.status !== 'PENDING'}
+                  readOnly={selected.status !== 'PENDING'}
+                  placeholder={
+                    selected.status !== 'PENDING' ? t('admin.noteLockedPlaceholder') : undefined
+                  }
                   onChange={(e) => setActionNote(e.target.value)}
-                  className="w-full px-3 py-2 rounded-md border text-sm"
+                  className={`w-full px-3 py-2 rounded-md border text-sm ${
+                    selected.status !== 'PENDING' ? 'cursor-not-allowed opacity-75' : ''
+                  }`}
                   style={{
-                    backgroundColor: 'var(--bg-canvas)',
-                    borderColor: 'var(--border-strong)',
+                    backgroundColor:
+                      selected.status !== 'PENDING' ? 'var(--bg-muted)' : 'var(--bg-canvas)',
+                    borderColor:
+                      selected.status !== 'PENDING'
+                        ? 'var(--border-subtle)'
+                        : 'var(--border-strong)',
+                    color:
+                      selected.status !== 'PENDING'
+                        ? 'var(--text-secondary)'
+                        : 'var(--text-primary)',
                   }}
                 />
               </div>
 
-              <label className="inline-flex items-center gap-2 text-xs font-semibold">
-                <input
-                  type="checkbox"
-                  checked={confirmNegative}
-                  onChange={(e) => setConfirmNegative(e.target.checked)}
-                  className="size-4"
-                />
-                <span>{t('admin.confirmNegativeLabel')}</span>
-              </label>
+              {selected.status === 'PENDING' && (
+                <>
+                  <label className="min-h-11 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={confirmNegative}
+                      onChange={(e) => setConfirmNegative(e.target.checked)}
+                      className="size-4"
+                    />
+                    <span>{t('admin.confirmNegativeLabel')}</span>
+                  </label>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-2">
-                {selected.status === 'PENDING' && (
-                  <>
+                  <div className="flex flex-wrap items-center gap-2.5 pt-2">
                     <Button
                       type="button"
                       size="sm"
@@ -633,20 +893,18 @@ export function AdminLeavePage() {
                       <X className="size-3.5" aria-hidden="true" />
                       <span>{t('admin.rejectLeaveBtn')}</span>
                     </Button>
-                  </>
-                )}
-                {(selected.status === 'PENDING' || selected.status === 'APPROVED') && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={actionBusy}
-                    onClick={() => handleDecision('cancel')}
-                  >
-                    {t('admin.adminCancelBtn')}
-                  </Button>
-                )}
-              </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      disabled={actionBusy}
+                      onClick={() => handleDecision('cancel')}
+                    >
+                      {t('admin.adminCancelBtn')}
+                    </Button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         )}

@@ -297,6 +297,14 @@ export function AdminReimbursementPage() {
                         <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                           {getCategoryName(row.category_id)}
                         </div>
+                        {row.review_note && (
+                          <div
+                            className="text-xs italic mt-0.5"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            {t('reimb.financeNote', { note: row.review_note })}
+                          </div>
+                        )}
                       </td>
                       <td className="p-3 font-mono text-xs font-semibold whitespace-nowrap">
                         {formatRupiah(row.amount)}
@@ -481,6 +489,19 @@ export function AdminReimbursementPage() {
                 </span>
               </div>
             </div>
+
+            {selected.review_note && (
+              <div
+                className="p-3 rounded border text-xs"
+                style={{
+                  backgroundColor: 'var(--bg-muted)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                {t('reimb.financeNote', { note: selected.review_note })}
+              </div>
+            )}
 
             <div>
               <h3 className="font-bold text-sm mb-2">{t('reimb.attachedReceiptsTitle')}</h3>

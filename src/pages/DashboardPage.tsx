@@ -24,6 +24,7 @@ export function DashboardPage() {
   const [adminDash, setAdminDash] = useState<AdminDashboardResult | null>(null);
   const [recentLeaves, setRecentLeaves] = useState<LeaveRequestResponse[]>([]);
   const [recentReimbs, setRecentReimbs] = useState<ReimbursementResponse[]>([]);
+  const [activeStreamTab, setActiveStreamTab] = useState<'leaves' | 'reimbs'>('leaves');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -57,7 +58,7 @@ export function DashboardPage() {
   }, [loadData]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         tag={`${t('dashboard.tag')} · ${user?.department || 'Internal'}`}
         title={t('dashboard.title')}
@@ -91,8 +92,8 @@ export function DashboardPage() {
 
       {loading && (
         <div
-          className="p-8 rounded-lg border text-center"
-          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-strong)' }}
+          className="py-10 border-y text-center"
+          style={{ borderColor: 'var(--border-subtle)' }}
           role="status"
         >
           <p className="font-semibold">{t('dashboard.loadingTitle')}</p>
@@ -161,35 +162,30 @@ export function DashboardPage() {
             </div>
           )}
 
+          {/* Open-Canvas Admin KPI Strip (No nested boxes) */}
           {isAdmin && adminDash && (
             <section
               aria-label={t('dashboard.adminTitle')}
-              className="rounded-lg border p-4 sm:p-5"
-              style={{
-                backgroundColor: 'var(--bg-muted)',
-                borderColor: 'var(--border-strong)',
-              }}
+              className="py-5 border-y"
+              style={{ borderColor: 'var(--border-subtle)' }}
             >
-              <div
-                className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-dashed"
-                style={{ borderColor: 'var(--border-strong)' }}
-              >
+              <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
                 <div>
                   <span
-                    className="text-xs font-mono uppercase"
+                    className="text-xs font-mono uppercase tracking-wide"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {t('dashboard.adminTag')}
                   </span>
-                  <h2 className="text-base font-bold">{t('dashboard.adminTitle')}</h2>
+                  <h2 className="text-base font-bold mt-0.5">{t('dashboard.adminTitle')}</h2>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-3">
                   <Link
                     to="/admin/leave"
-                    className="min-h-11 inline-flex items-center px-3 py-1.5 rounded-md border text-xs font-bold"
+                    className="min-h-11 inline-flex items-center px-3 py-1.5 rounded-md border text-xs font-bold transition-colors"
                     style={{
                       backgroundColor: 'var(--bg-surface)',
-                      borderColor: 'var(--border-strong)',
+                      borderColor: 'var(--border-subtle)',
                       color: 'var(--text-primary)',
                     }}
                   >
@@ -197,10 +193,10 @@ export function DashboardPage() {
                   </Link>
                   <Link
                     to="/admin/reimbursements"
-                    className="min-h-11 inline-flex items-center px-3 py-1.5 rounded-md border text-xs font-bold"
+                    className="min-h-11 inline-flex items-center px-3 py-1.5 rounded-md border text-xs font-bold transition-colors"
                     style={{
                       backgroundColor: 'var(--bg-surface)',
-                      borderColor: 'var(--border-strong)',
+                      borderColor: 'var(--border-subtle)',
                       color: 'var(--text-primary)',
                     }}
                   >
@@ -209,48 +205,48 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
-                <div
-                  className="p-3 rounded border"
-                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-                >
+              <dl
+                className="grid grid-cols-2 lg:grid-cols-4 gap-y-4 sm:divide-x text-sm"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                <div className="pr-4">
                   <dt className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                     {t('dashboard.statPendingLeave')}
                   </dt>
-                  <dd className="font-mono font-bold text-lg mt-0.5">
-                    {adminDash.pending_leaves} {t('common.requests')}
+                  <dd className="font-mono font-bold text-2xl mt-1">
+                    {adminDash.pending_leaves}{' '}
+                    <span className="text-xs font-normal" style={{ color: 'var(--text-secondary)' }}>
+                      {t('common.requests')}
+                    </span>
                   </dd>
                 </div>
-                <div
-                  className="p-3 rounded border"
-                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-                >
+                <div className="sm:px-5">
                   <dt className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                     {t('dashboard.statPendingReimb')}
                   </dt>
-                  <dd className="font-mono font-bold text-lg mt-0.5">
-                    {adminDash.pending_reimbursements} {t('common.claims')}
+                  <dd className="font-mono font-bold text-2xl mt-1">
+                    {adminDash.pending_reimbursements}{' '}
+                    <span className="text-xs font-normal" style={{ color: 'var(--text-secondary)' }}>
+                      {t('common.claims')}
+                    </span>
                   </dd>
                 </div>
-                <div
-                  className="p-3 rounded border"
-                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-                >
+                <div className="pr-4 lg:px-5">
                   <dt className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                     {t('dashboard.statApprovedLeaveMonth')}
                   </dt>
-                  <dd className="font-mono font-bold text-lg mt-0.5">
-                    {adminDash.approved_leaves_this_month} {t('common.requests')}
+                  <dd className="font-mono font-bold text-2xl mt-1">
+                    {adminDash.approved_leaves_this_month}{' '}
+                    <span className="text-xs font-normal" style={{ color: 'var(--text-secondary)' }}>
+                      {t('common.requests')}
+                    </span>
                   </dd>
                 </div>
-                <div
-                  className="p-3 rounded border"
-                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-                >
+                <div className="sm:pl-5">
                   <dt className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                     {t('dashboard.statApprovedReimbMonth')}
                   </dt>
-                  <dd className="font-mono font-bold text-lg mt-0.5">
+                  <dd className="font-mono font-bold text-xl sm:text-2xl mt-1">
                     {formatRupiah(adminDash.approved_reimbursements_amount_this_month)}
                   </dd>
                 </div>
@@ -258,19 +254,23 @@ export function DashboardPage() {
             </section>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <div className="lg:col-span-7">
+          {/* Single Unified Hero Ledger Surface (Quota + Personal Active Queue) */}
+          <section
+            className="rounded-lg border overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+            }}
+          >
+            <div className="lg:col-span-7 p-5 sm:p-6">
               {myDash?.leave_balances && myDash.leave_balances.length > 0 ? (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   {myDash.leave_balances.map((b) => (
-                    <QuotaLedgerBar key={b.year} balance={b} />
+                    <QuotaLedgerBar key={b.year} balance={b} borderless />
                   ))}
                 </div>
               ) : (
-                <div
-                  className="h-full rounded-lg border p-5 flex flex-col justify-between"
-                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-strong)' }}
-                >
+                <div className="h-full flex flex-col justify-between">
                   <div>
                     <span
                       className="text-xs font-mono uppercase"
@@ -302,168 +302,223 @@ export function DashboardPage() {
               )}
             </div>
 
-            <div
-              className="lg:col-span-5 rounded-lg border p-4 sm:p-5 flex flex-col justify-between"
-              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-strong)' }}
-            >
+            <div className="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between">
               <div>
-                <div
-                  className="pb-3 mb-3 border-b border-dashed"
-                  style={{ borderColor: 'var(--border-strong)' }}
+                <span
+                  className="text-xs font-mono font-semibold uppercase tracking-wide"
+                  style={{ color: 'var(--text-secondary)' }}
                 >
-                  <span
-                    className="text-xs font-mono uppercase"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    {t('dashboard.personalTag')}
-                  </span>
-                  <h2 className="text-lg font-bold mt-0.5">{t('dashboard.personalTitle')}</h2>
-                </div>
+                  {t('dashboard.personalTag')}
+                </span>
+                <h2 className="text-lg font-bold mt-0.5">{t('dashboard.personalTitle')}</h2>
 
-                <dl className="space-y-3 text-sm">
-                  <div
-                    className="flex items-center justify-between p-3 rounded border"
-                    style={{ backgroundColor: 'var(--bg-muted)', borderColor: 'var(--border-subtle)' }}
-                  >
-                    <dt className="font-medium">{t('dashboard.personalPendingLeave')}</dt>
-                    <dd className="font-mono font-bold text-base">
-                      {myDash?.pending_leaves ?? 0} {t('common.files')}
+                <dl
+                  className="mt-4 divide-y border-y text-sm"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
+                  <div className="py-3.5 flex items-baseline justify-between gap-4">
+                    <dt className="font-medium" style={{ color: 'var(--text-secondary)' }}>
+                      {t('dashboard.personalPendingLeave')}
+                    </dt>
+                    <dd className="font-mono font-bold text-xl shrink-0">
+                      {myDash?.pending_leaves ?? 0}{' '}
+                      <span
+                        className="text-xs font-normal"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        {t('common.files')}
+                      </span>
                     </dd>
                   </div>
-                  <div
-                    className="flex items-center justify-between p-3 rounded border"
-                    style={{ backgroundColor: 'var(--bg-muted)', borderColor: 'var(--border-subtle)' }}
-                  >
-                    <dt className="font-medium">{t('dashboard.personalPendingReimb')}</dt>
-                    <dd className="font-mono font-bold text-base">
-                      {myDash?.pending_reimbursements ?? 0} {t('common.claims')}
+                  <div className="py-3.5 flex items-baseline justify-between gap-4">
+                    <dt className="font-medium" style={{ color: 'var(--text-secondary)' }}>
+                      {t('dashboard.personalPendingReimb')}
+                    </dt>
+                    <dd className="font-mono font-bold text-xl shrink-0">
+                      {myDash?.pending_reimbursements ?? 0}{' '}
+                      <span
+                        className="text-xs font-normal"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        {t('common.claims')}
+                      </span>
                     </dd>
                   </div>
                 </dl>
               </div>
 
-              <p
-                className="text-xs mt-4 pt-3 border-t border-dashed"
-                style={{ color: 'var(--text-secondary)', borderColor: 'var(--border-subtle)' }}
-              >
+              <p className="text-xs mt-4" style={{ color: 'var(--text-secondary)' }}>
                 {t('dashboard.personalHint')}
               </p>
             </div>
-          </div>
+          </section>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <section
-              className="rounded-lg border p-4 sm:p-5"
-              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-strong)' }}
+          {/* Open-Canvas Activity Streams (Tabbed on Mobile/Tablet, Two Open Streams on Wide Desktop) */}
+          <div>
+            {/* Mobile & Tablet Stream Switcher (avoids 2 cramped side-by-side boxes on tablet) */}
+            <div
+              className="flex xl:hidden border-b mb-5 gap-6"
+              style={{ borderColor: 'var(--border-subtle)' }}
+              role="tablist"
             >
-              <div
-                className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-dashed"
-                style={{ borderColor: 'var(--border-strong)' }}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeStreamTab === 'leaves'}
+                onClick={() => setActiveStreamTab('leaves')}
+                className="min-h-11 pb-2.5 text-sm font-bold border-b-2 transition-colors"
+                style={{
+                  borderColor:
+                    activeStreamTab === 'leaves' ? 'var(--brand-primary)' : 'transparent',
+                  color:
+                    activeStreamTab === 'leaves'
+                      ? 'var(--text-primary)'
+                      : 'var(--text-secondary)',
+                }}
               >
-                <div>
-                  <h2 className="text-base font-bold">{t('dashboard.recentLeavesTitle')}</h2>
-                  <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    {t('dashboard.recentLeavesSub')}
-                  </p>
-                </div>
-                <Link
-                  to="/leave"
-                  className="min-h-11 inline-flex items-center px-3 py-1.5 rounded-md border text-xs font-bold"
-                  style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-muted)' }}
-                >
-                  {t('dashboard.manageLeavesCta')}
-                </Link>
-              </div>
-
-              {recentLeaves.length === 0 ? (
-                <div
-                  className="py-8 px-4 text-center rounded border"
-                  style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-muted)' }}
-                >
-                  <p className="text-sm font-semibold">{t('dashboard.emptyLeavesTitle')}</p>
-                  <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
-                    {t('dashboard.emptyLeavesSub')}
-                  </p>
-                </div>
-              ) : (
-                <ul className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {recentLeaves.map((item) => (
-                    <li key={item.id} className="py-3 flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="font-mono text-xs font-semibold">
-                          {formatDateId(item.start_date)} - {formatDateId(item.end_date)} (
-                          {item.total_days} {t('common.daysShort')})
-                        </div>
-                        <p className="text-sm truncate mt-0.5">{item.reason}</p>
-                        <span className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>
-                          {t('dashboard.deductedQuota', { days: item.deducted_days })}
-                        </span>
-                      </div>
-                      <StatusStamp status={item.status} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section
-              className="rounded-lg border p-4 sm:p-5"
-              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-strong)' }}
-            >
-              <div
-                className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-dashed"
-                style={{ borderColor: 'var(--border-strong)' }}
+                {t('dashboard.recentLeavesTitle')} ({recentLeaves.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeStreamTab === 'reimbs'}
+                onClick={() => setActiveStreamTab('reimbs')}
+                className="min-h-11 pb-2.5 text-sm font-bold border-b-2 transition-colors"
+                style={{
+                  borderColor:
+                    activeStreamTab === 'reimbs' ? 'var(--brand-primary)' : 'transparent',
+                  color:
+                    activeStreamTab === 'reimbs'
+                      ? 'var(--text-primary)'
+                      : 'var(--text-secondary)',
+                }}
               >
-                <div>
-                  <h2 className="text-base font-bold">{t('dashboard.recentReimbsTitle')}</h2>
-                  <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    {t('dashboard.recentReimbsSub')}
-                  </p>
-                </div>
-                <Link
-                  to="/reimbursements"
-                  className="min-h-11 inline-flex items-center px-3 py-1.5 rounded-md border text-xs font-bold"
-                  style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-muted)' }}
-                >
-                  {t('dashboard.manageReimbsCta')}
-                </Link>
-              </div>
+                {t('dashboard.recentReimbsTitle')} ({recentReimbs.length})
+              </button>
+            </div>
 
-              {recentReimbs.length === 0 ? (
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-10">
+              {/* Stream 1: Riwayat Cuti Terakhir (Open Canvas, no outer box) */}
+              <section
+                className={`xl:col-span-6 ${
+                  activeStreamTab === 'leaves' ? 'block' : 'hidden xl:block'
+                }`}
+              >
                 <div
-                  className="py-8 px-4 text-center rounded border"
-                  style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-muted)' }}
+                  className="flex items-end justify-between gap-2 pb-3 border-b"
+                  style={{ borderColor: 'var(--border-strong)' }}
                 >
-                  <p className="text-sm font-semibold">{t('dashboard.emptyReimbsTitle')}</p>
-                  <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
-                    {t('dashboard.emptyReimbsSub')}
-                  </p>
+                  <div>
+                    <h2 className="text-base font-bold">{t('dashboard.recentLeavesTitle')}</h2>
+                    <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                      {t('dashboard.recentLeavesSub')}
+                    </p>
+                  </div>
+                  <Link
+                    to="/leave"
+                    className="min-h-11 inline-flex items-center px-2 text-xs font-bold underline underline-offset-4"
+                    style={{ color: 'var(--brand-primary)' }}
+                  >
+                    {t('dashboard.manageLeavesCta')}
+                  </Link>
                 </div>
-              ) : (
-                <ul className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
-                  {recentReimbs.map((item) => (
-                    <li key={item.id} className="py-3 flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold truncate">{item.title}</p>
-                        <div
-                          className="text-xs font-mono mt-0.5"
-                          style={{ color: 'var(--text-secondary)' }}
-                        >
-                          {t('dashboard.receiptDate')}: {formatDateId(item.expense_date)} ·{' '}
-                          {t('dashboard.submittedAmount')}: {formatRupiah(item.amount)}
-                        </div>
-                        {item.approved_amount !== null && (
-                          <div className="text-xs font-mono font-bold mt-0.5">
-                            {t('dashboard.approvedAmount')}: {formatRupiah(item.approved_amount)}
+
+                {recentLeaves.length === 0 ? (
+                  <div
+                    className="py-8 border-b"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
+                    <p className="text-sm font-semibold">{t('dashboard.emptyLeavesTitle')}</p>
+                    <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
+                      {t('dashboard.emptyLeavesSub')}
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+                    {recentLeaves.map((item) => (
+                      <li key={item.id} className="py-3.5 flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <div className="font-mono text-xs font-semibold">
+                            {formatDateId(item.start_date)} - {formatDateId(item.end_date)} (
+                            {item.total_days} {t('common.daysShort')})
                           </div>
-                        )}
-                      </div>
-                      <StatusStamp status={item.status} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+                          <p className="text-sm truncate mt-0.5">{item.reason}</p>
+                          <span
+                            className="text-xs font-mono"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            {t('dashboard.deductedQuota', { days: item.deducted_days })}
+                          </span>
+                        </div>
+                        <StatusStamp status={item.status} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              {/* Stream 2: Riwayat Reimbursement (Open Canvas, no outer box) */}
+              <section
+                className={`xl:col-span-6 ${
+                  activeStreamTab === 'reimbs' ? 'block' : 'hidden xl:block'
+                }`}
+              >
+                <div
+                  className="flex items-end justify-between gap-2 pb-3 border-b"
+                  style={{ borderColor: 'var(--border-strong)' }}
+                >
+                  <div>
+                    <h2 className="text-base font-bold">{t('dashboard.recentReimbsTitle')}</h2>
+                    <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                      {t('dashboard.recentReimbsSub')}
+                    </p>
+                  </div>
+                  <Link
+                    to="/reimbursements"
+                    className="min-h-11 inline-flex items-center px-2 text-xs font-bold underline underline-offset-4"
+                    style={{ color: 'var(--brand-primary)' }}
+                  >
+                    {t('dashboard.manageReimbsCta')}
+                  </Link>
+                </div>
+
+                {recentReimbs.length === 0 ? (
+                  <div
+                    className="py-8 border-b"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
+                    <p className="text-sm font-semibold">{t('dashboard.emptyReimbsTitle')}</p>
+                    <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
+                      {t('dashboard.emptyReimbsSub')}
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+                    {recentReimbs.map((item) => (
+                      <li key={item.id} className="py-3.5 flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold truncate">{item.title}</p>
+                          <div
+                            className="text-xs font-mono mt-0.5"
+                            style={{ color: 'var(--text-secondary)' }}
+                          >
+                            {t('dashboard.receiptDate')}: {formatDateId(item.expense_date)} ·{' '}
+                            {t('dashboard.submittedAmount')}: {formatRupiah(item.amount)}
+                          </div>
+                          {item.approved_amount !== null && (
+                            <div className="text-xs font-mono font-bold mt-0.5">
+                              {t('dashboard.approvedAmount')}:{' '}
+                              {formatRupiah(item.approved_amount)}
+                            </div>
+                          )}
+                        </div>
+                        <StatusStamp status={item.status} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
           </div>
         </>
       )}

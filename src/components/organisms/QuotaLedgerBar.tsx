@@ -1,7 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import type { BalanceView } from '../../types/api';
 
-export function QuotaLedgerBar({ balance }: { balance: BalanceView }) {
+export function QuotaLedgerBar({
+  balance,
+  borderless = false,
+}: {
+  balance: BalanceView;
+  borderless?: boolean;
+}) {
   const { t } = useTranslation();
   const total = Math.max(balance.total_quota, 1);
   const approvedPct = Math.min(100, Math.max(0, (balance.approved_used / total) * 100));
@@ -9,24 +15,25 @@ export function QuotaLedgerBar({ balance }: { balance: BalanceView }) {
 
   return (
     <div
-      className="rounded-lg border p-4 sm:p-5"
-      style={{
-        backgroundColor: 'var(--bg-surface)',
-        borderColor: 'var(--border-strong)',
-      }}
+      className={borderless ? '' : 'rounded-lg border p-5 sm:p-6'}
+      style={
+        borderless
+          ? undefined
+          : {
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+            }
+      }
     >
-      <div
-        className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-dashed"
-        style={{ borderColor: 'var(--border-strong)' }}
-      >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <span
-            className="text-xs font-semibold uppercase tracking-wide"
+            className="text-xs font-mono font-semibold uppercase tracking-wide"
             style={{ color: 'var(--text-secondary)' }}
           >
             {t('quotaBar.ledgerLabel', { year: balance.year })}
           </span>
-          <h2 className="text-xl font-bold mt-0.5">
+          <h2 className="text-xl sm:text-2xl font-bold mt-0.5">
             {t('quotaBar.remainingHeading', {
               remaining: balance.remaining,
               total: balance.total_quota,
@@ -49,10 +56,9 @@ export function QuotaLedgerBar({ balance }: { balance: BalanceView }) {
 
       <div className="mt-4">
         <div
-          className="h-4 w-full rounded overflow-hidden flex border"
+          className="h-3.5 w-full rounded-sm overflow-hidden flex"
           style={{
             backgroundColor: 'var(--bg-muted)',
-            borderColor: 'var(--border-strong)',
           }}
           role="img"
           aria-label={t('quotaBar.remainingHeading', {
@@ -80,54 +86,68 @@ export function QuotaLedgerBar({ balance }: { balance: BalanceView }) {
           )}
         </div>
 
-        <dl className="grid grid-cols-3 gap-2 sm:gap-4 mt-3 text-xs sm:text-sm">
-          <div
-            className="p-2 rounded border"
-            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-muted)' }}
-          >
+        <dl
+          className="grid grid-cols-3 divide-x pt-4 mt-4 border-t border-dashed text-xs sm:text-sm"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <div className="pr-3 sm:pr-5">
             <dt
               className="flex items-center gap-1.5 font-medium"
               style={{ color: 'var(--text-secondary)' }}
             >
               <span
-                className="inline-block size-2.5 rounded-xs"
+                className="inline-block size-2.5 rounded-xs shrink-0"
                 style={{ backgroundColor: 'var(--brand-primary)' }}
                 aria-hidden="true"
               />
               {t('quotaBar.used')}
             </dt>
-            <dd className="font-mono font-bold text-base mt-0.5">
-              {balance.approved_used} {t('common.daysShort')}
+            <dd className="font-mono font-bold text-lg sm:text-xl mt-1">
+              {balance.approved_used}{' '}
+              <span className="text-xs font-normal" style={{ color: 'var(--text-secondary)' }}>
+                {t('common.daysShort')}
+              </span>
             </dd>
           </div>
-          <div
-            className="p-2 rounded border"
-            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-muted)' }}
-          >
+          <div className="px-3 sm:px-5">
             <dt
               className="flex items-center gap-1.5 font-medium"
               style={{ color: 'var(--text-secondary)' }}
             >
               <span
-                className="inline-block size-2.5 rounded-xs"
+                className="inline-block size-2.5 rounded-xs shrink-0"
                 style={{ backgroundColor: 'var(--status-pending-border)' }}
                 aria-hidden="true"
               />
               {t('quotaBar.reserved')}
             </dt>
-            <dd className="font-mono font-bold text-base mt-0.5">
-              {balance.pending_reserved} {t('common.daysShort')}
+            <dd className="font-mono font-bold text-lg sm:text-xl mt-1">
+              {balance.pending_reserved}{' '}
+              <span className="text-xs font-normal" style={{ color: 'var(--text-secondary)' }}>
+                {t('common.daysShort')}
+              </span>
             </dd>
           </div>
-          <div
-            className="p-2 rounded border"
-            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-muted)' }}
-          >
-            <dt className="font-medium" style={{ color: 'var(--text-secondary)' }}>
+          <div className="pl-3 sm:pl-5">
+            <dt
+              className="flex items-center gap-1.5 font-medium"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              <span
+                className="inline-block size-2.5 rounded-xs border shrink-0"
+                style={{
+                  backgroundColor: 'var(--bg-muted)',
+                  borderColor: 'var(--border-strong)',
+                }}
+                aria-hidden="true"
+              />
               {t('quotaBar.available')}
             </dt>
-            <dd className="font-mono font-bold text-base mt-0.5">
-              {balance.remaining} {t('common.daysShort')}
+            <dd className="font-mono font-bold text-lg sm:text-xl mt-1">
+              {balance.remaining}{' '}
+              <span className="text-xs font-normal" style={{ color: 'var(--text-secondary)' }}>
+                {t('common.daysShort')}
+              </span>
             </dd>
           </div>
         </dl>
